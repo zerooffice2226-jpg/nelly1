@@ -7,7 +7,10 @@ import { BanknotesIcon, ArrowUpTrayIcon, ArrowDownTrayIcon, ArrowPathRoundedSqua
 
 const typeStyles: { [key: string]: { badge: string; text: string; icon: React.ElementType } } = {
     INCOME: { badge: "bg-green-100 text-green-800", text: "قبض", icon: ArrowDownTrayIcon },
+    IN: { badge: "bg-green-100 text-green-800", text: "قبض", icon: ArrowDownTrayIcon },
+    PAYMENT_COLLECTION: { badge: "bg-emerald-100 text-emerald-800", text: "عربون أوردر", icon: ArrowDownTrayIcon },
     EXPENSE: { badge: "bg-red-100 text-red-800", text: "صرف", icon: ArrowUpTrayIcon },
+    OUT: { badge: "bg-red-100 text-red-800", text: "صرف", icon: ArrowUpTrayIcon },
     TRANSFER: { badge: "bg-blue-100 text-blue-800", text: "تحويل", icon: ArrowPathRoundedSquareIcon },
 };
 
@@ -34,12 +37,12 @@ export default function CashManagementPage() {
     };
 
     const handleEdit = (payment: any) => {
-        if(payment.isDownPayment) return; // Prevent editing down payments
+        if (payment.isDownPayment) return;
         setEditingPayment({ ...payment });
     };
 
     const handleDelete = async (id: string, isDownPayment: boolean) => {
-        if(isDownPayment) return; // Prevent deleting down payments
+        if (isDownPayment) return;
         if (confirm('هل أنت متأكد أنك تريد حذف هذه الحركة؟')) {
             await deletePayment(id);
             fetchData();
@@ -68,8 +71,13 @@ export default function CashManagementPage() {
 
     return (
         <div dir="rtl" className="bg-white p-4 md:p-8 rounded-2xl shadow-xl animate-in fade-in duration-500">
-            <div className="flex justify-between items-center border-b border-gray-100 pb-6 mb-6">
-                 <h1 className="text-2xl md:text-3xl font-black text-gray-800">دفتر الأستاذ الموحد للخزينة</h1>
+            <div className="flex flex-wrap justify-between items-center gap-3 border-b border-gray-100 pb-6 mb-6">
+                 <div>
+                    <h1 className="text-2xl md:text-3xl font-black text-gray-800">دفتر الأستاذ الموحد للخزينة</h1>
+                    <p className="text-xs font-bold text-purple-700 mt-1">
+                        * الحركات المميزة باللون البنفسجي تعود لـ &quot;عميل جديد&quot;
+                    </p>
+                 </div>
                  <BanknotesIcon className="w-10 h-10 text-gray-300"/>
             </div>
 
@@ -77,24 +85,60 @@ export default function CashManagementPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-4">
                 {payments.map(p => {
                     const TypeIcon = typeStyles[p.type]?.icon || BanknotesIcon;
+                    const isNewCustomer = p.customer?.source === 'QUICK';
+
                     return (
-                        <div key={p.id} className={`bg-white border border-gray-100 rounded-2xl p-5 space-y-4 shadow-sm hover:shadow-lg transition-shadow duration-300 ${p.isDownPayment ? 'opacity-80' : ''}`}>
-                            <div className="flex justify-between items-start">
+                        <div
+                            key={p.id}
+                            className={`rounded-2xl p-5 space-y-4 shadow-sm hover:shadow-lg transition-shadow duration-300 border ${
+                                isNewCustomer
+                                    ? 'bg-purple-50/70 border-purple-300 border-r-4 border-r-purple-600'
+                                    : 'bg-white border-gray-100'
+                            } ${p.isDownPayment ? 'opacity-85' : ''}`}
+                        >
+                            <div className="flex justify-between items-start gap-2">
                                 <div className="space-y-1">
-                                    <p className="font-bold text-lg text-gray-800 flex items-center gap-2">{p.isDownPayment && <LockClosedIcon className='w-4 h-4 text-gray-400'/>} {p.description}</p>
-                                    <p className={`text-sm font-semibold px-2 py-0.5 rounded-full inline-block ${typeStyles[p.type]?.badge}`}>
-                                        {typeStyles[p.type]?.text}
+                                    <p className="font-bold text-lg text-gray-800 flex items-center gap-2">
+                                        {p.isDownPayment && <LockClosedIcon className='w-4 h-4 text-gray-400'/>}
+                                        <span>{p.description || '-'}</span>
                                     </p>
+                                    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 ${typeStyles[p.type]?.badge || 'bg-gray-100 text-gray-700'}`}>
+                                        <TypeIcon className="w-3.5 h-3.5" />
+                                        {typeStyles[p.type]?.text || p.type}
+                                    </span>
                                 </div>
-                                <p className="font-black text-xl text-gray-800">{p.amount.toLocaleString()} <span className="text-sm text-gray-400">{p.currency}</span></p>
+                                <p className="font-black text-xl text-gray-800 shrink-0">
+                                    {p.amount.toLocaleString()} <span className="text-sm text-gray-400">{p.currency}</span>
+                                </p>
                             </div>
-                            <div className="text-sm text-gray-500 space-y-2 pt-3 border-t border-gray-50">
-                                <p><strong>الخزنة:</strong> {p.safe?.name} {p.type === 'TRANSFER' && p.targetSafe ? `-> ${p.targetSafe.name}` : ''}</p>
-                                {p.customer && <p><strong>العميل:</strong> {p.customer.name}</p>}
+
+                            <div className="text-sm text-gray-600 space-y-1.5 pt-3 border-t border-gray-200/70">
+                                <p>
+                                    <strong>الخزنة:</strong> {p.safe?.name} {p.type === 'TRANSFER' && p.targetSafe ? `-> ${p.targetSafe.name}` : ''}
+                                </p>
+                                <div className="flex items-center flex-wrap gap-2">
+                                    <strong>العميل:</strong>
+                                    <span className={isNewCustomer ? 'font-black text-purple-900' : ''}>
+                                        {p.customer?.name || '-'}
+                                    </span>
+                                    {isNewCustomer && (
+                                        <span className="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded-full font-bold">
+                                            عميل جديد ✨
+                                        </span>
+                                    )}
+                                </div>
+                                <p>
+                                    <strong>الهاتف 1:</strong>{' '}
+                                    <span className="font-mono" dir="ltr">{p.customer?.phone || '-'}</span>
+                                </p>
+                                <p>
+                                    <strong>العنوان:</strong> {p.customer?.address || '-'}
+                                </p>
                                 <p><strong>الموظف:</strong> {p.user?.name}</p>
                                 <p><strong>التاريخ:</strong> {new Date(p.createdAt).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric'})}</p>
                             </div>
-                            <div className="flex justify-end gap-2 pt-3 border-t border-gray-50">
+
+                            <div className="flex justify-end gap-2 pt-3 border-t border-gray-200/70">
                                 <button onClick={() => handleEdit(p)} disabled={p.isDownPayment} className="p-2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"><PencilIcon className="w-5 h-5"/></button>
                                 <button onClick={() => handleDelete(p.id, p.isDownPayment)} disabled={p.isDownPayment} className="p-2 rounded-full bg-red-50 hover:bg-red-100 text-red-600 transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"><TrashIcon className="w-5 h-5"/></button>
                             </div>
@@ -108,32 +152,81 @@ export default function CashManagementPage() {
                 <table className="min-w-full divide-y divide-gray-200 text-right">
                     <thead className="bg-gray-50">
                         <tr>
-                            <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">النوع</th>
-                            <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">الوصف</th>
-                            <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">المبلغ</th>
-                            <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">الخزنة</th>
-                            <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">العميل</th>
-                            <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">الموظف</th>
-                            <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">التاريخ</th>
-                            <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">الإجراءات</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">النوع</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">الوصف</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">المبلغ</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">الخزنة</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">اسم العميل</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">رقم الهاتف الأول</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">العنوان</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">الموظف</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">التاريخ</th>
+                            <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">الإجراءات</th>
                         </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                        {payments.map(p => (
-                            <tr key={p.id} className={`hover:bg-gray-50 transition-colors ${p.isDownPayment ? 'bg-gray-50 opacity-80' : ''}`}>
-                                <td className="px-6 py-4 whitespace-nowrap"><span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${typeStyles[p.type]?.badge}`}>{typeStyles[p.type]?.text}</span></td>
-                                <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-800 flex items-center gap-2">{p.isDownPayment && <LockClosedIcon className='w-4 h-4 text-gray-400'/>} {p.description}</td>
-                                <td className="px-6 py-4 whitespace-nowrap font-bold text-gray-900">{p.amount.toLocaleString()} <span className="text-xs text-gray-400">{p.currency}</span></td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{p.safe?.name} {p.type === 'TRANSFER' && p.targetSafe ? `-> ${p.targetSafe.name}` : ''}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{p.customer?.name || '-'}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{p.user?.name}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(p.createdAt).toLocaleDateString('ar-EG')}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium flex gap-3">
-                                     <button onClick={() => handleEdit(p)} disabled={p.isDownPayment} className="p-2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"><PencilIcon className="w-5 h-5"/></button>
-                                     <button onClick={() => handleDelete(p.id, p.isDownPayment)} disabled={p.isDownPayment} className="p-2 rounded-full bg-red-50 hover:bg-red-100 text-red-600 transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"><TrashIcon className="w-5 h-5"/></button>
-                                </td>
-                            </tr>
-                        ))}
+                        {payments.map(p => {
+                            const isNewCustomer = p.customer?.source === 'QUICK';
+
+                            return (
+                                <tr
+                                    key={p.id}
+                                    className={`transition-colors ${
+                                        isNewCustomer
+                                            ? 'bg-purple-50/80 hover:bg-purple-100/70'
+                                            : p.isDownPayment
+                                            ? 'bg-gray-50 hover:bg-gray-100'
+                                            : 'hover:bg-gray-50'
+                                    } ${p.isDownPayment ? 'opacity-85' : ''}`}
+                                >
+                                    <td className="px-4 py-4 whitespace-nowrap">
+                                        <span className={`px-2.5 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${typeStyles[p.type]?.badge || 'bg-gray-100 text-gray-700'}`}>
+                                            {typeStyles[p.type]?.text || p.type}
+                                        </span>
+                                    </td>
+                                    <td className="px-4 py-4 font-medium text-gray-800 max-w-xs">
+                                        <div className="flex items-center gap-1.5">
+                                            {p.isDownPayment && <LockClosedIcon className='w-4 h-4 text-gray-400 shrink-0'/>}
+                                            <span>{p.description || '-'}</span>
+                                        </div>
+                                    </td>
+                                    <td className="px-4 py-4 whitespace-nowrap font-bold text-gray-900">
+                                        {p.amount.toLocaleString()} <span className="text-xs text-gray-400">{p.currency}</span>
+                                    </td>
+                                    <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                                        {p.safe?.name} {p.type === 'TRANSFER' && p.targetSafe ? `-> ${p.targetSafe.name}` : ''}
+                                    </td>
+                                    <td className="px-4 py-4 whitespace-nowrap text-sm">
+                                        <div className="flex items-center gap-2">
+                                            <span className={isNewCustomer ? 'font-black text-purple-900' : 'font-semibold text-gray-800'}>
+                                                {p.customer?.name || '-'}
+                                            </span>
+                                            {isNewCustomer && (
+                                                <span className="bg-purple-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold shadow-sm">
+                                                    جديد ✨
+                                                </span>
+                                            )}
+                                        </div>
+                                    </td>
+                                    <td className="px-4 py-4 whitespace-nowrap text-sm font-mono text-gray-700" dir="ltr">
+                                        {p.customer?.phone || '-'}
+                                    </td>
+                                    <td className="px-4 py-4 text-sm text-gray-600 max-w-[220px]">
+                                        {p.customer?.address || '-'}
+                                    </td>
+                                    <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600">{p.user?.name}</td>
+                                    <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        {new Date(p.createdAt).toLocaleDateString('ar-EG')}
+                                    </td>
+                                    <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                                        <div className="flex gap-2">
+                                            <button onClick={() => handleEdit(p)} disabled={p.isDownPayment} className="p-2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"><PencilIcon className="w-5 h-5"/></button>
+                                            <button onClick={() => handleDelete(p.id, p.isDownPayment)} disabled={p.isDownPayment} className="p-2 rounded-full bg-red-50 hover:bg-red-100 text-red-600 transition-colors disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"><TrashIcon className="w-5 h-5"/></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
             </div>
@@ -152,8 +245,8 @@ export default function CashManagementPage() {
                                  <div>
                                      <label className="block text-sm font-medium text-gray-700 mb-1">النوع</label>
                                      <select value={editingPayment.type} onChange={(e) => setEditingPayment({ ...editingPayment, type: e.target.value })} className="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-3">
-                                         <option value="INCOME">قبض</option>
-                                         <option value="EXPENSE">صرف</option>
+                                         <option value="IN">قبض</option>
+                                         <option value="OUT">صرف</option>
                                          <option value="TRANSFER">تحويل</option>
                                      </select>
                                  </div>

@@ -239,7 +239,6 @@ function InventoryReportView({ printMode }: { printMode: 'TABLE' | 'CARD' }) {
     const [selectedItemName, setSelectedItemName] = useState('');
     const [cutInputs, setCutInputs] = useState<Record<string, number>>({});
     const [requiredCuts, setRequiredCuts] = useState<Record<string, number>>({});
-    // الترتيب الافتراضي أصبح بكود الموديل تصاعدياً
     const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'modelNo', direction: 'asc' });
 
     const handleSort = (key: string) => {
@@ -319,7 +318,6 @@ function InventoryReportView({ printMode }: { printMode: 'TABLE' | 'CARD' }) {
 
     if (sortConfig !== null) {
         displayData.sort((a: any, b: any) => {
-            // الترتيب الرقمي (للمبيعات والمخزون)
             if (sortConfig.key === 'totalSold' || sortConfig.key === 'currentStock') {
                 const valA = Number(a[sortConfig.key]) || 0;
                 const valB = Number(b[sortConfig.key]) || 0;
@@ -328,21 +326,15 @@ function InventoryReportView({ printMode }: { printMode: 'TABLE' | 'CARD' }) {
                 return 0;
             }
 
-            // الترتيب النصي/الرقمي الطبيعي (لكود الموديل)
             if (sortConfig.key === 'modelNo') {
                 const valA = String(a.modelNo || '');
                 const valB = String(b.modelNo || '');
-                
-                // الترتيب الطبيعي (مثلاً 2 تأتي قبل 10 وليس بعدها)
                 let comparison = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
-                
-                // إذا تطابق كود الموديل، نقوم بالترتيب الفرعي حسب الخامة
                 if (comparison === 0) {
                     const matA = String(a.material || '');
                     const matB = String(b.material || '');
                     comparison = matA.localeCompare(matB, undefined, { numeric: true, sensitivity: 'base' });
                 }
-
                 return sortConfig.direction === 'asc' ? comparison : -comparison;
             }
 
@@ -829,6 +821,10 @@ function SafeLedgerView() {
                 "التاريخ": new Date(row.date).toLocaleDateString('ar-EG'),
                 "نوع الحركة": row.type,
                 "البيان": row.description,
+                "اسم العميل": row.customerName || '-',
+                "رقم الهاتف الأول": row.customerPhone || '-',
+                "العنوان": row.customerAddress || '-',
+                "تصنيف العميل": row.isNewCustomer ? 'عميل جديد' : 'عميل مسجل',
                 "العملة": row.currency,
                 "وارد": row.inAmount > 0 ? row.inAmount : '-',
                 "صادر": row.outAmount > 0 ? row.outAmount : '-',
@@ -847,7 +843,12 @@ function SafeLedgerView() {
 
     return (
         <div className="space-y-10 animate-in slide-in-from-bottom-6 duration-700">
-            <h2 className="text-3xl font-black text-gray-800 border-b pb-6">دفتر الأستاذ الموحد للخزينة</h2>
+            <div className="flex flex-wrap justify-between items-end gap-3 border-b pb-6">
+                <h2 className="text-3xl font-black text-gray-800">دفتر الأستاذ الموحد للخزينة</h2>
+                <span className="text-xs font-bold text-purple-700 bg-purple-50 border border-purple-200 px-3 py-1.5 rounded-xl">
+                    * الصفوف المميزة باللون البنفسجي تعود لعميل جديد ✨
+                </span>
+            </div>
             
             <div className="flex flex-wrap gap-3 sm:gap-4 items-end bg-slate-100/50 p-4 sm:p-8 rounded-2xl sm:rounded-[2.5rem] border border-slate-200/50 shadow-inner print:hidden">
                 <div className="flex-1 min-w-[250px]">
@@ -902,52 +903,118 @@ function SafeLedgerView() {
                         <table className="w-full text-sm text-right border-collapse">
                             <thead className="bg-slate-50 text-slate-500 font-black uppercase text-[9px] tracking-widest">
                                 <tr>
-                                    <th className="p-6 border-b border-slate-100">تاريخ السند</th>
-                                    <th className="p-6 border-b border-slate-100">نوع الحركة</th>
-                                    <th className="p-6 border-b border-slate-100">البيان والتفاصيل</th>
-                                    <th className="p-6 border-b border-slate-100 text-center">العملة</th>
-                                    <th className="p-6 border-b border-slate-100 text-green-700 bg-green-50/20">وارد (+)</th>
-                                    <th className="p-6 border-b border-slate-100 text-red-700 bg-red-50/20">صادر (-)</th>
-                                    <th className="p-6 border-b border-slate-100 text-slate-300 font-normal">المستلم</th>
+                                    <th className="p-5 border-b border-slate-100">تاريخ السند</th>
+                                    <th className="p-5 border-b border-slate-100">نوع الحركة</th>
+                                    <th className="p-5 border-b border-slate-100">البيان والتفاصيل</th>
+                                    <th className="p-5 border-b border-slate-100">اسم العميل</th>
+                                    <th className="p-5 border-b border-slate-100">رقم الهاتف الأول</th>
+                                    <th className="p-5 border-b border-slate-100">العنوان</th>
+                                    <th className="p-5 border-b border-slate-100 text-center">العملة</th>
+                                    <th className="p-5 border-b border-slate-100 text-green-700 bg-green-50/20">وارد (+)</th>
+                                    <th className="p-5 border-b border-slate-100 text-red-700 bg-red-50/20">صادر (-)</th>
+                                    <th className="p-5 border-b border-slate-100 text-slate-300 font-normal">المستلم</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
-                                {ledger.map((row: any) => (
-                                    <tr key={row.id} className="hover:bg-slate-50/50 transition-colors group">
-                                        <td className="p-6 whitespace-nowrap text-gray-400 font-mono text-xs">{new Date(row.date).toLocaleDateString('ar-EG')}</td>
-                                        <td className="p-6 font-black text-xs">
-                                            <span className={`px-4 py-2 rounded-2xl shadow-sm ${row.type.includes('وارد') || row.type.includes('قبض') ? 'bg-green-100 text-green-700 shadow-green-100' : 'bg-red-100 text-red-700 shadow-red-100'}`}>
-                                                {row.type}
-                                            </span>
-                                        </td>
-                                        <td className="p-6 text-slate-700 font-black max-w-[300px] truncate">{row.description}</td>
-                                        <td className="p-6 text-center font-black text-blue-600 text-xl tracking-tighter">{row.currency}</td>
-                                        <td className="p-6 font-black text-2xl text-green-700 bg-green-50/5">{row.inAmount > 0 ? row.inAmount.toLocaleString() : '-'}</td>
-                                        <td className="p-6 font-black text-2xl text-red-700 bg-red-50/5">{row.outAmount > 0 ? row.outAmount.toLocaleString() : '-'}</td>
-                                        <td className="p-6 text-xs text-slate-300 font-mono italic">{row.user}</td>
-                                    </tr>
-                                ))}
+                                {ledger.map((row: any) => {
+                                    const isNew = Boolean(row.isNewCustomer);
+
+                                    return (
+                                        <tr
+                                            key={row.id}
+                                            className={`transition-colors group ${
+                                                isNew
+                                                    ? 'bg-purple-50/85 hover:bg-purple-100/75'
+                                                    : 'hover:bg-slate-50/50'
+                                            }`}
+                                        >
+                                            <td className="p-5 whitespace-nowrap text-gray-400 font-mono text-xs">{new Date(row.date).toLocaleDateString('ar-EG')}</td>
+                                            <td className="p-5 font-black text-xs whitespace-nowrap">
+                                                <span className={`px-3 py-1.5 rounded-2xl shadow-sm ${row.type.includes('وارد') || row.type.includes('قبض') || row.type.includes('عربون') ? 'bg-green-100 text-green-700 shadow-green-100' : 'bg-red-100 text-red-700 shadow-red-100'}`}>
+                                                    {row.type}
+                                                </span>
+                                            </td>
+                                            <td className="p-5 text-slate-700 font-black max-w-[240px] truncate">{row.description}</td>
+                                            <td className="p-5 whitespace-nowrap">
+                                                <div className="flex items-center gap-2">
+                                                    <span className={isNew ? 'font-black text-purple-900' : 'font-bold text-slate-800'}>
+                                                        {row.customerName || '-'}
+                                                    </span>
+                                                    {isNew && (
+                                                        <span className="bg-purple-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold shadow-sm">
+                                                            جديد ✨
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="p-5 whitespace-nowrap font-mono text-xs font-bold text-slate-700" dir="ltr">
+                                                {row.customerPhone || '-'}
+                                            </td>
+                                            <td className="p-5 text-xs font-bold text-slate-600 max-w-[200px]">
+                                                {row.customerAddress || '-'}
+                                            </td>
+                                            <td className="p-5 text-center font-black text-blue-600 text-xl tracking-tighter">{row.currency}</td>
+                                            <td className="p-5 font-black text-2xl text-green-700 bg-green-50/5">{row.inAmount > 0 ? row.inAmount.toLocaleString() : '-'}</td>
+                                            <td className="p-5 font-black text-2xl text-red-700 bg-red-50/5">{row.outAmount > 0 ? row.outAmount.toLocaleString() : '-'}</td>
+                                            <td className="p-5 text-xs text-slate-400 font-mono italic">{row.user}</td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>
 
                     <div className="grid gap-3 md:hidden">
-                        {ledger.map((row: any) => (
-                            <article key={row.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <div className="text-xs font-bold text-slate-400">{new Date(row.date).toLocaleDateString('ar-EG')}</div>
-                                        <div className="mt-2 font-black text-slate-800">{row.description}</div>
+                        {ledger.map((row: any) => {
+                            const isNew = Boolean(row.isNewCustomer);
+
+                            return (
+                                <article
+                                    key={row.id}
+                                    className={`rounded-2xl border p-4 shadow-sm ${
+                                        isNew
+                                            ? 'border-purple-300 bg-purple-50/80 border-r-4 border-r-purple-600'
+                                            : 'border-slate-200 bg-white'
+                                    }`}
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <div className="text-xs font-bold text-slate-400">{new Date(row.date).toLocaleDateString('ar-EG')}</div>
+                                            <div className="mt-2 font-black text-slate-800">{row.description}</div>
+                                        </div>
+                                        <span className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-black ${row.type.includes('وارد') || row.type.includes('قبض') || row.type.includes('عربون') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{row.type}</span>
                                     </div>
-                                    <span className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-black ${row.type.includes('وارد') || row.type.includes('قبض') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{row.type}</span>
-                                </div>
-                                <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-                                    <div className="rounded-xl bg-green-50 p-2"><div className="text-[10px] font-bold text-green-600">وارد</div><div className="font-black text-green-700">{row.inAmount > 0 ? row.inAmount.toLocaleString() : '-'}</div></div>
-                                    <div className="rounded-xl bg-red-50 p-2"><div className="text-[10px] font-bold text-red-600">صادر</div><div className="font-black text-red-700">{row.outAmount > 0 ? row.outAmount.toLocaleString() : '-'}</div></div>
-                                </div>
-                                <div className="mt-2 flex justify-between text-xs font-bold text-slate-400"><span>العملة: {row.currency}</span><span>{row.user}</span></div>
-                            </article>
-                        ))}
+
+                                    <div className="mt-3 rounded-xl bg-white/80 p-2.5 text-xs space-y-1 border border-slate-100">
+                                        <div className="flex items-center flex-wrap gap-2">
+                                            <span className="font-bold text-slate-500">العميل:</span>
+                                            <span className={isNew ? 'font-black text-purple-900' : 'font-bold text-slate-800'}>
+                                                {row.customerName || '-'}
+                                            </span>
+                                            {isNew && (
+                                                <span className="bg-purple-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">
+                                                    عميل جديد ✨
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div>
+                                            <span className="font-bold text-slate-500">الهاتف 1: </span>
+                                            <span className="font-mono font-bold text-slate-700" dir="ltr">{row.customerPhone || '-'}</span>
+                                        </div>
+                                        <div>
+                                            <span className="font-bold text-slate-500">العنوان: </span>
+                                            <span className="font-bold text-slate-700">{row.customerAddress || '-'}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+                                        <div className="rounded-xl bg-green-50 p-2"><div className="text-[10px] font-bold text-green-600">وارد</div><div className="font-black text-green-700">{row.inAmount > 0 ? row.inAmount.toLocaleString() : '-'}</div></div>
+                                        <div className="rounded-xl bg-red-50 p-2"><div className="text-[10px] font-bold text-red-600">صادر</div><div className="font-black text-red-700">{row.outAmount > 0 ? row.outAmount.toLocaleString() : '-'}</div></div>
+                                    </div>
+                                    <div className="mt-2 flex justify-between text-xs font-bold text-slate-400"><span>العملة: {row.currency}</span><span>{row.user}</span></div>
+                                </article>
+                            );
+                        })}
                     </div>
                 </>
             )}
@@ -1067,7 +1134,6 @@ function EmployeePerformanceView() {
 }
 
 function WarehouseReportView() {
-    const getTodayDateString = () => new Date().toISOString().split('T')[0];
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [detail, setDetail] = useState<any[]>([]);

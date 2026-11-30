@@ -201,7 +201,11 @@ export async function getSafeLedger(safeId: string, startDate?: string, endDate?
                 currency: p.currency || 'EGP',
                 inAmount: inAmt, 
                 outAmount: outAmt, 
-                user: p.user.name
+                user: p.user.name,
+                customerName: p.customer?.name || '-',
+                customerPhone: p.customer?.phone || '-',
+                customerAddress: p.customer?.address || '-',
+                isNewCustomer: p.customer?.source === 'QUICK'
             });
         }
     });
@@ -215,7 +219,11 @@ export async function getSafeLedger(safeId: string, startDate?: string, endDate?
             currency: o.currency || 'EGP',
             inAmount: o.deposit, 
             outAmount: 0, 
-            user: o.user.name
+            user: o.user.name,
+            customerName: o.customer?.name || '-',
+            customerPhone: o.customer?.phone || '-',
+            customerAddress: o.customer?.address || '-',
+            isNewCustomer: o.customer?.source === 'QUICK'
         });
     });
 
